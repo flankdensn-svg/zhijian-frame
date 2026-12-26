@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>纸间画框 · 照片批量留白与裁切</title>
+    <meta
+      name="description"
+      content="横、竖、方照片排成一组。批量留白，逐张调整构图，原图始终留在浏览器。"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="data:," />
+    <script defer src="files.js"></script>
+    <script defer src="samples.js"></script>
+    <script defer src="frame.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+      <defs>
+        <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-save" viewBox="0 0 24 24">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v3q0 3 3 3h10q3 0 3-3v-3" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z" />
+          <path d="m8.5 11 2.5 2.5 4.5-5" />
+        </symbol>
+        <symbol id="i-help" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9 9a3 3 0 1 1 4.7 2.5q-1.7 1-1.7 2.5M12 17h.01" />
+        </symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+        <symbol id="i-del" viewBox="0 0 24 24">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7" />
+        </symbol>
+        <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></symbol>
+        <symbol id="i-fit" viewBox="0 0 24 24">
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <rect x="7" y="6" width="10" height="12" rx="1" />
+        </symbol>
+        <symbol id="i-cut" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16M21 3l-8 8" /></symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap top">
+        <h1>
+          <svg class="brand" viewBox="0 0 38 38" aria-hidden="true">
+            <rect width="38" height="38" rx="11" fill="#184e41" />
+            <path
+              d="M8 16V9h7M30 22v7h-7M8 25l8-10 6 8 3-4 5 6"
+              stroke="white"
+              stroke-width="2"
+              fill="none"
+            />
+            <circle cx="25" cy="12" r="3.3" fill="#f6c780" /></svg
+          >纸间画框
+        </h1>
+        <span class="subtitle">照片批量排版</span><span class="grow"></span>
+        <span class="privacy"
+          ><svg><use href="#i-lock" /></svg>本地处理，照片不上传</span
+        >
+        <button id="help" class="quiet" aria-label="使用说明">
+          <svg><use href="#i-help" /></svg><span>使用说明</span>
+        </button>
+        <button class="primary" id="export">
+          <svg><use href="#i-save" /></svg><span id="exportText">导出全部</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap grid">
+      <section class="left" aria-label="照片工作区">
+        <div class="board" id="board">
+          <div class="boardTop">
+            <span class="tag" id="tag">示例</span><b id="photoName"></b><span id="sourceSize"></span>
+            <span class="grow"></span>
+            <button id="remove" aria-label="移除当前照片" title="移除当前照片" class="tool">
+              <svg><use href="#i-del" /></svg>
+            </button>
+          </div>
+          <div id="stage">
+            <button id="prev" class="arrow" aria-label="上一张">
+              <svg><use href="#i-next" /></svg>
+            </button>
+            <div id="canvasBox">
+              <canvas
+                id="photo"
+                tabindex="0"
+                aria-label="成品预览。裁切模式下拖动画面或按方向键调整"
+              ></canvas>
+            </div>
+            <button id="next" class="arrow" aria-label="下一张">
+              <svg><use href="#i-next" /></svg>
+            </button>
+          </div>
+          <div class="boardBottom">
+            <span id="page"></span><span id="hint"></span>
+            <span class="grow"></span>
+            <button id="single" class="quiet">
+              <svg><use href="#i-save" /></svg>只导出这张
+            </button>
+          </div>
+          <div id="empty" hidden>
+            <h2>把一组照片拖到这里</h2>
+            <p>静态 JPG、PNG、WebP，每次最多 24 张</p>
+            <button class="primary" id="browse">选择照片</button
+            ><button class="quiet" id="demo">体验示例</button>
+          </div>
+        </div>
+        <div class="tray">
+          <div class="trayHead">
+            <h2>照片 <small id="count"></small></h2>
+            <span class="subtle" id="note"></span><span class="grow"></span
+            ><button id="clear" class="quiet">清空</button>
+          </div>
+          <div class="film">
+            <button id="add" title="选择照片，也可拖入页面" aria-label="添加照片">
+              <svg><use href="#i-add" /></svg>添加照片
+            </button>
+            <div id="strip"></div>
+          </div>
+          <input id="files" type="file" accept="image/jpeg,image/webp,image/png" multiple hidden />
+        </div>
+      </section>
+      <aside aria-label="画框设置">
+        <div class="section">
+          <div class="line">
+            <h2>画布比例</h2>
+            <span class="grow"></span><output id="outSize"></output>
+          </div>
+          <div class="ratios" id="ratios" role="group" aria-label="画布比例"></div>
+          <div class="line dims">
+            <label for="width">输出宽度</label>
+            <select id="width">
+              <option>720</option>
+              <option selected>1080</option>
+              <option>1440</option>
+              <option>1920</option>
+              <option>2160</option>
+              <option value="custom">自定义</option>
+            </select>
+            <input
+              type="number"
+              min="320"
+              max="2560"
+              id="customW"
+              aria-label="自定义宽度"
+              hidden
+              value="1080"
+            /><span>px</span>
+            <label class="grow right" for="format">格式</label>
+            <select id="format">
+              <option value="jpg">JPG</option>
+              <option value="png">PNG</option>
+              <option value="webp">WebP</option>
+            </select>
+          </div>
+        </div>
+        <div class="section" id="stylePanel">
+          <div class="line">
+            <h2>照片样式</h2>
+            <span class="grow"></span
+            ><button class="quiet" id="reset">
+              <svg><use href="#i-reset" /></svg>重置
+            </button>
+          </div>
+          <div id="scope" class="segment" role="group" aria-label="样式作用范围">
+            <button data-scope="batch">整批默认</button><button data-scope="one">仅这张</button>
+          </div>
+          <div id="statusLine" class="line">
+            <span class="subtle" id="scopeHint"></span><span class="grow"></span
+            ><button id="unlock" class="link" hidden>跟随整批</button>
+          </div>
+          <div class="modes" role="group" aria-label="照片放置">
+            <button data-mode="fit">
+              <svg><use href="#i-fit" /></svg>保留全图</button
+            ><button data-mode="crop">
+              <svg><use href="#i-cut" /></svg>裁切填满
+            </button>
+          </div>
+          <div class="adjust">
+            <div class="line">
+              <label for="margin">四周留白</label><span class="grow"></span
+              ><output id="marginVal"></output>
+            </div>
+            <input type="range" id="margin" min="0" max="30" value="6" />
+          </div>
+          <div class="adjust" id="zoomWrap" hidden>
+            <div class="line">
+              <label for="zoom">放大裁切</label><span class="grow"></span><output id="zoomVal"></output>
+            </div>
+            <input type="range" id="zoom" min="100" max="300" step="5" value="100" />
+          </div>
+          <div class="line"><span>画布底色</span><span class="grow"></span><span id="hex"></span></div>
+          <div class="colors" id="colors">
+            <button data-color="#ffffff" aria-label="纯白"></button
+            ><button data-color="#f7f0df" aria-label="米白"></button
+            ><button data-color="#c2d8cc" aria-label="青绿"></button
+            ><button data-color="#263c3a" aria-label="墨绿"></button
+            ><button data-color="#232528" aria-label="炭黑"></button>
+            <label class="wheel" title="自定义颜色"
+              ><input type="color" id="custom" aria-label="自定义颜色"
+            /></label>
+            <button data-color="auto" class="auto">逐图取色</button>
+          </div>
+          <label class="line toggle" for="shadow"
+            >柔和投影<span class="grow"></span><input id="shadow" type="checkbox" role="switch"
+          /></label>
+        </div>
+      </aside>
+    </main>
+    <dialog id="guide">
+      <div class="guide">
+        <h2>把不同照片排成一组</h2>
+        <p>
+          选择或拖入照片，首批有效照片会替换示例。单张上限 20 MB、2600 万像素、单边 12000 像素。整批最多
+          24 张、130 MB。手机内存有限时请分批。
+        </p>
+        <p>
+          比例和输出宽度对所有照片生效。选择「仅这张」再调样式，照片会保留独立设置。选「跟随整批」可取消例外。留白按画布短边计，裁切模式可拖动或用方向键单独调整构图。
+        </p>
+        <p>
+          「逐图取色」从每张照片边缘生成浅色底。透明部分会合成到底色上。输出为静态图片，重新编码，不复制拍摄信息、定位或原图色彩配置。多张打包为
+          ZIP，最多 160 MB。
+        </p>
+        <p>
+          照片只在浏览器内处理，无账号、无统计、无远程字体。不会改写原件。刷新、关闭页面或清空会丢失编辑，请先导出。
+        </p>
+        <button id="close" class="primary">知道了</button>
+      </div>
+    </dialog>
+    <dialog id="confirmClear">
+      <div class="guide">
+        <h2>清空当前工作区？</h2>
+        <p>会移除所有照片和单张设置。原图不变。</p>
+        <div class="line">
+          <button class="quiet" id="cancel">取消</button
+          ><button class="primary" id="accept">确认清空</button>
+        </div>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <div id="drop" hidden>松开鼠标，添加照片</div>
+  </body>
+</html>
